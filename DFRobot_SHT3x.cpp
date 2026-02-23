@@ -10,27 +10,53 @@
  * @url https://github.com/DFRobot/DFRobot_SHT3x
  */
 
-#include <DFRobot_SHT3x.h>
-#include"math.h"
-DFRobot_SHT3x::DFRobot_SHT3x(TwoWire *pWire, uint8_t address,uint8_t RST)
+#include "DFRobot_SHT3x.h"
+#include <math.h>
+#ifdef RASPBERRYPI_PICO
+#include "Arduino2Pi.h"
+#include "pico/stdlib.h"
+#include "pico/binary_info.h"
+#include "hardware/i2c.h"
+#include <cstring>
+
+using Arduino2Pi::delay;
+using Arduino2Pi::digitalWrite;
+using Arduino2Pi::pinMode;
+using Arduino2Pi::PinMode;
+using namespace Arduino2Pi;
+using std::memcpy;
+#endif
+
+
+DFRobot_SHT3x::DFRobot_SHT3x(
+#ifndef RASPBERRYPI_PICO
+    TwoWire *pWire,
+#endif
+    uint8_t address,uint8_t RST)
 {
+#ifndef RASPBERRYPI_PICO
   _pWire = pWire;
+#endif
   _address = address;
   _RST = RST;
   measurementMode = eOneShot;
+  //TODO Implement following methods
   pinMode(_RST,OUTPUT);
   digitalWrite(_RST,HIGH);
 }
 
 int DFRobot_SHT3x::begin() 
 {
+#ifndef RASPBERRYPI_PICO
   _pWire->begin();
+#endif
   if(readSerialNumber() == 0){
     DBG("bus data access error");
     return ERR_DATA_BUS;
    }
   return ERR_OK;
 }
+
 uint32_t DFRobot_SHT3x::readSerialNumber()
 {
   uint32_t result = 0 ;
@@ -580,11 +606,15 @@ void DFRobot_SHT3x::write(const void* pBuf,size_t size)
     DBG("pBuf ERROR!! : null pointer");
   }
   uint8_t * _pBuf = (uint8_t *)pBuf;
+#ifdef RASPBERRYPI_PICO
+  i2c_write_blocking(i2c_default, _address, _pBuf, size, false);
+#else
   _pWire->beginTransmission(_address);
   for (uint8_t i = 0; i < size; i++) {
     _pWire->write(_pBuf[i]);
   }
   _pWire->endTransmission();
+#endif
 }
 
 uint8_t DFRobot_SHT3x::readData(void *pBuf, size_t size) {
@@ -593,12 +623,17 @@ uint8_t DFRobot_SHT3x::readData(void *pBuf, size_t size) {
   }
   uint8_t * _pBuf = (uint8_t *)pBuf;
 
+#ifdef RASPBERRYPI_PICO
+  uint8_t len = i2c_read_blocking(i2c_default, _address, _pBuf, size, false);
+#else
   _pWire->requestFrom(_address,size);
   uint8_t len = 0;
   for (uint8_t i = 0 ; i < size; i++) {
     _pBuf[i] = _pWire->read();
     len++;
   }
+#endif
 
   return len;
 }
+

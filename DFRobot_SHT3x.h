@@ -10,15 +10,30 @@
  * @date  2019-08-19
  * @url https://github.com/DFRobot/DFRobot_SHT3x
  */
- 
+
+// TODO: temporary solution - remove
+#ifndef RASPBERRYPI_PICO
+#define RASPBERRYPI_PICO
+#endif
+
 #ifndef DFROBOT_SHT3X_H
 #define DFROBOT_SHT3X_H
+
+#ifdef RASPBERRYPI_PICO
+#include <cstdint>
+#include <cstddef>
+#else
 #include "Arduino.h"
 #include <Wire.h>
+#endif
 
 //#define ENABLE_DBG
 #ifdef ENABLE_DBG
+#ifdef RASPBERRYPI_PICO
+#define DBG(...) //TODO: Implement DBG macro 
+#else
 #define DBG(...) {Serial.print("[");Serial.print(__FUNCTION__); Serial.print("(): "); Serial.print(__LINE__); Serial.print(" ] "); Serial.println(__VA_ARGS__);}
+#endif //RASPBERRYPI_PICO
 #else
 #define DBG(...)
 #endif
@@ -177,7 +192,13 @@ public:
    * @n When the ADR is connected to VDD, the chip IIC address is 0x45.
    * @n When the ADR is connected to GND, the chip IIC address is 0x44.
    */
-  DFRobot_SHT3x(TwoWire *pWire = &Wire, uint8_t address = 0x45,uint8_t RST = 4);
+
+  DFRobot_SHT3x(
+#ifndef RASPBERRYPI_PICO
+      TwoWire *pWire = &Wire,
+#endif                
+      uint8_t address = 0x45,uint8_t RST = 4);
+
   
   /**
    * @fn readSerialNumber
@@ -556,7 +577,9 @@ private:
 
   sLimitData_t limitData;
   sRHAndTemp_t tempRH;
+#ifndef RASPBERRYPI_PICO
   TwoWire *_pWire;
+#endif
   eMode_t measurementMode ;
   uint8_t _address;
   uint8_t _RST;
